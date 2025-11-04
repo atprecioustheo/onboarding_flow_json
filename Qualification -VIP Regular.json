@@ -1,0 +1,423 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "=POST",
+        "path": "fea5ce7c-7558-430b-b3bc-dff95314e3d9",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "52c21436-c889-438e-85dd-6b9cb8b64cfd",
+      "name": "Webhook",
+      "webhookId": "fea5ce7c-7558-430b-b3bc-dff95314e3d9"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"name\": \"{{$json['body']['form_response']['answers'][1]['text']}}\",\n  \"email\": \"{{ $json['body']['form_response']['answers'][0]['email']}}\",\n  \"plan\": \"{{ $json['body']['form_response']['answers'][2]['choice']['label']}}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d6be9322-a334-43d4-8888-2edd3eda5eea",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "986f8e7a-0c29-48f0-904a-b34288961c80",
+              "leftValue": "={{ $json['plan'] && $json ['plan'].toString().toLowerCase().trim() === 'vip' }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "0436b77a-4982-4559-9f53-9ccff15b4f9b",
+              "leftValue": "={{ $json['plan'] }}",
+              "rightValue": "VIP",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "62410e07-f634-42ae-9cd1-99d5900505e4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"name\": \"{{$json ['name']}}\",\n  \"email\": \"{{$json ['email']}}\",\n  \"plan\": \"{{ $json ['plan'] }}\",\n  \"welcomeMessage\": \"{{\"Hello\" + $json['name'] + \", thanks for joining our VIP plan! 🎉\"}}\",\n  \"status\": \"{{\"VIP\"}}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        -16
+      ],
+      "id": "efb9033d-9e92-4e20-be80-b67458cd1b2a",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"name\": \"{{$json ['name']}}\",\n  \"email\": \"{{$json ['email']}}\",\n  \"plan\": \"{{ $json ['plan'] }}\",\n  \"welcomeMessage\": \"{{\"Hello\" + $json['name'] + \", welcome to our course! we're excited to have you\"}}\",\n  \"status\": \"{{\"Regular\"}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        224
+      ],
+      "id": "80cbcd54-8a0d-44c5-8431-f282ac7b999d",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        912,
+        0
+      ],
+      "id": "01698b06-d5d7-445e-87d6-5637ea06b8ae",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add registration_time and a unified payload structure\nreturn items.map(item => {\n  item.json.registration_time = new Date().toISOString();\n  // Optional: normalize email to lowercase\n  if(item.json.email) item.json.email = item.json.email.toString().toLowerCase().trim();\n  // Provide final payload shape:\n  item.json.payload = {\n    name: item.json.name,\n    email: item.json.email,\n    plan: item.json.plan,\n    status: item.json.status,\n    welcomeMessage: item.json.welcomeMessage,\n    registration_item: item.json.registration_time\n  };\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "0286550d-299d-4a30-af78-b02641c80722",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Welcome to the course, {{ $json.name }}!",
+        "message": "={{ $json.welcomeMessage }}  Kindly subscribe to this channel t.me/impactedge to stay on edge with all the information. \n\nMy assistant will be in touch with you shortly.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "e051190c-3ef0-4dea-afc1-29657198a2fc",
+      "name": "Send a message",
+      "webhookId": "66da2e90-1d7d-4fd8-ab2a-51eb76a4475d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BviDppOB0BRWXwtd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C093B043U3H",
+          "mode": "list",
+          "cachedResultName": "finance"
+        },
+        "text": "=New Registration: {{ $json.name }} ({{ $json.email }}) - Plan: {{ $json.plan }} - Time: {{ $json.registration_time }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        384
+      ],
+      "id": "05d7d09b-dd71-4478-8830-5ffaf4107c2e",
+      "name": "Send a message1",
+      "webhookId": "40f86e08-d2a2-460e-b95c-7627788131e0",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "zoLPVYTcALQYpb09",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1GMlFuT41aqOA_DjyVL8buYucQu_IEasELJDD0qbc__M",
+          "mode": "list",
+          "cachedResultName": "AUTOMATION TRACK",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMlFuT41aqOA_DjyVL8buYucQu_IEasELJDD0qbc__M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 569880547,
+          "mode": "list",
+          "cachedResultName": "RegLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMlFuT41aqOA_DjyVL8buYucQu_IEasELJDD0qbc__M/edit#gid=569880547"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "NAME": "={{ $json.name }}",
+            "EMAIL": "={{ $json.email }}",
+            "PLAN": "={{ $json.plan }}",
+            "STATUS": "={{ $json.status }}",
+            "REGISTRATION TIME": "={{ $json.registration_time }}",
+            "WELCOME MESSAGE": "={{ $json.welcomeMessage }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "NAME",
+              "displayName": "NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMAIL",
+              "displayName": "EMAIL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PLAN",
+              "displayName": "PLAN",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REGISTRATION TIME",
+              "displayName": "REGISTRATION TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WELCOME MESSAGE",
+              "displayName": "WELCOME MESSAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "R",
+              "displayName": "R",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        208
+      ],
+      "id": "fe6648ab-b85b-48a9-898a-a7ced725b581",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NK3UY08j5Xy2UIdf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Registration Log, Gmail and Slack Notification\n",
+        "height": 688,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1408,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "f4e341ca-bdd5-49e5-902c-1f0e0abeb9bc",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f8a85e4f-7ee3-4d0b-926d-839ed36ffeb1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b4e917e2b0485bb5e738874324a2e45497996fb424ea04a1ed8f98844c50ea5c"
+  },
+  "id": "oE7sdPeqEg230XVb",
+  "tags": []
+}
